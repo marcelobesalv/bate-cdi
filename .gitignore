@@ -1,0 +1,10 @@
+# data from B3 and Banco Central is downloaded, never versioned
+data/raw/
+data/processed/
+models/
+reports/scores_*.parquet
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.ipynb_checkpoints/
