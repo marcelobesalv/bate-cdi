@@ -51,7 +51,7 @@ def test_splits_do_not_overlap():
     assert val["label_end"].max() <= pd.Timestamp(config.VAL_END) < test["date"].min()
     for part in (train, val, test):
         by_date = part.groupby("date")["y"].mean()
-        assert by_date.between(0.30, 0.37).all()               # top third on every date
+        assert (by_date - config.TOP_FRACTION).abs().max() < 0.04   # balanced on every date
 
 
 def test_split_adjustment_removes_the_jump():

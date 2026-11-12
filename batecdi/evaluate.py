@@ -1,12 +1,12 @@
 """How good is a ranking? Metrics for the classifier and a simple strategy simulation.
 
-A model gives every (stock, date) a score; higher = more likely to end in the top third.
+A model gives every (stock, date) a score; higher = more likely to beat the universe median.
 
 Ranking metrics (per date, then averaged, because the task is to rank stocks on a date):
   auc          area under the ROC curve, mean over dates (0.50 = coin flip)
   ic           Spearman correlation between score and forward return, mean over dates
   ic_t         t-statistic of the IC on dates ~one horizon apart (non-overlapping labels)
-  precision    share of the TOP_K picks that did end in the top third (base rate 1/3)
+  precision    share of the TOP_K picks with label 1 (base rate = config.TOP_FRACTION)
   excess       mean forward return of the TOP_K picks minus the universe average, per month
 
 The simulation turns scores into a portfolio. It is a quick sanity check, not the fund's

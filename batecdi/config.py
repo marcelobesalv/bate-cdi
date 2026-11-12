@@ -20,7 +20,9 @@ MARKET = "BOVA11"            # Ibovespa ETF: market return and trend filter
 HORIZON = 21                 # label horizon in trading days (about one month)
 STEP = 5                     # one sample date every 5 trading days (weekly)
 SEQ_LEN = 60                 # trading days fed to the sequence models
-TOP_FRACTION = 1 / 3         # label = 1 if the stock ends in the top third of the universe
+TOP_FRACTION = 1 / 2         # label = 1 if the stock beats the universe median.
+# A "top third" label (1/3) was tried first and rewards volatility instead of expected
+# return: a volatile stock is more likely to land in BOTH tails. See README, "Label".
 
 # --- time splits (aligned with `python -m fundo backtest ... --teste-desde 2024-01-02`) ------
 TRAIN_END = "2021-12-31"

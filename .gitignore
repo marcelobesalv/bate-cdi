@@ -2,7 +2,7 @@
 data/raw/
 data/processed/
 models/
-reports/scores_*.parquet
+reports/**/scores_*.parquet
 __pycache__/
 *.pyc
 .pytest_cache/

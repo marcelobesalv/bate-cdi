@@ -9,7 +9,7 @@ the fund would trade (10:30 the next morning; the fund's backtest uses the open)
   universe   the UNIVERSE_SIZE most liquid stocks on `date`, measured on past data only
   features   16 hand-built signals, ranked across the universe on each date
   sequence   the last SEQ_LEN days of 5 daily series, for the LSTM / CNN
-  label      1 if the stock's forward return ends in the top third of the universe
+  label      1 if the stock's forward return beats the universe median (config.TOP_FRACTION)
   split      train / val / test by date, with samples dropped at each border when their
              label window crosses into the next period (no overlap between periods)
 """
