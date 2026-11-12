@@ -77,7 +77,7 @@ Every setting of the experiment (universe size, horizon, split dates, costs) is 
 |---|---|---|
 | Data | B3's official daily files (COTAHIST), all listed stocks | Includes companies that later left the exchange, so no survivorship bias |
 | Universe | 100 most liquid stocks on each date, one share class per company, price above R$ 1 | Measured on the previous 63 days only; what the fund could really trade |
-| Sample | one (stock, date) pair, one date every 5 trading days | About 100 stocks x 420 weeks |
+| Sample | one (stock, date) pair, one date every 5 trading days | About 100 stocks x 770 weeks (2011-2026) |
 | Label | 1 if the 21-day forward return is in the top third of the universe on that date | Removes the market's direction, which no model can learn from ~100 months |
 | Timing | features end at the close of day t; the return starts at the open of t+1 | The fund trades at 10:30 the next morning |
 | Features | 16 signals (momentum, reversal, volatility, liquidity, beta), ranked across stocks per date | Inputs of the baselines and the MLP |
@@ -102,12 +102,16 @@ performance.
   the overnight price jump. Stock dividends below 20% are too small to detect.
 - **Large unexplained overnight falls are neutralised** (treated as spin-offs or capital
   reductions, which is what they nearly always are in liquid stocks). Real crashes must be
-  listed in `data/genuine_jumps.csv`; today that is only AMER3 on 2023-01-12. Every event
-  is logged in `reports/data_events.csv`: review the rows marked `unexplained`.
-- **History starts in 2017** with the files at hand, which leaves only four years of
-  training data. Downloading from 2010 is the single most useful next step.
+  listed in `data/genuine_jumps.csv`, which also overrides a detected split or stock
+  dividend: a -20% day can look exactly like a 25% stock dividend. Four are listed, each
+  checked against news (AMER3 2023, OGXP3 twice in 2013, MNDL4 2011). Every event is
+  logged in `reports/data_events.csv`; liquid-stock events for 2010-2016 were reviewed by
+  hand, and one remains unverified (CESP6 on 2015-04-30, -20% at the open, neutralised).
+- **The CDI series starts in December 2018** (the fund's file). Labels don't use it; it
+  only enters the strategy simulation, which runs on 2022 onwards.
 - The download script could not be tested from the environment where this was built
-  (no access to B3 or Banco Central); the parser was checked against the fund's.
+  (no access to B3 or Banco Central). The 2010-2016 files were downloaded by hand from
+  B3 and read with the same parser, which was checked against the fund's.
 
 ## Repository
 

@@ -11,8 +11,8 @@ fictício da nossa liga de finanças quantitativas.
 
 - **Tarefa:** classificação binária. Para cada ação, a cada semana: ela vai terminar os
   próximos 21 pregões no terço de maior retorno entre as 100 ações mais líquidas da B3?
-- **Dados:** séries históricas oficiais da B3 (COTAHIST), 2017 a 2026 (queremos estender
-  para 2010), cerca de 42 mil amostras. Ajustamos desdobramentos e trocas de ticker, e o
+- **Dados:** séries históricas oficiais da B3 (COTAHIST), 2010 a 2026, cerca de 77 mil
+  amostras. Ajustamos desdobramentos e trocas de ticker, e o
   universo é montado só com informação disponível em cada data (inclui empresas que
   saíram da bolsa, então não há viés de sobrevivência).
 - **Modelos:** três sinais clássicos (momentum, reversão, baixa volatilidade), regressão
@@ -20,7 +20,7 @@ fictício da nossa liga de finanças quantitativas.
   LSTM / CNN 1D lendo direto a sequência dos últimos 60 pregões.
 - **Pergunta de pesquisa:** deep learning aprende, a partir da sequência bruta de preços
   e volume, algo que as variáveis construídas à mão não capturam?
-- **Avaliação:** divisão temporal (treino 2018-2021, validação 2022-2023, teste 2024-2026
+- **Avaliação:** divisão temporal (treino 2011-2021, validação 2022-2023, teste 2024-2026
   trancado até o fim), com um intervalo entre os períodos porque os rótulos se sobrepõem.
   Métricas: AUC e correlação de postos por data, precisão das 10 ações escolhidas e, por
   fim, uma carteira simulada com custos, comparada com o CDI e o Ibovespa.

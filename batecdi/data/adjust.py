@@ -112,7 +112,8 @@ def find_splits(df: pd.DataFrame, known: pd.DataFrame | None = None,
                            market-wide move. In liquid stocks these are almost always
                            spin-offs, capital reductions or odd-ratio splits, so the jump is
                            neutralised (factor = observed ratio). Real crashes must be listed
-                           in data/genuine_jumps.csv to be kept (e.g. AMER3, 2023-01-12).
+                           in data/genuine_jumps.csv to be kept (e.g. AMER3, 2023-01-12);
+                           that list also overrides "detected" events.
     """
     ov = overnight(df)
     jumps = ov[ov["log_ratio"].abs() >= np.log(1.17)].copy()
@@ -138,6 +139,8 @@ def find_splits(df: pd.DataFrame, known: pd.DataFrame | None = None,
     if genuine is not None and len(genuine):
         keep = set(zip(genuine["ticker"], pd.to_datetime(genuine["date"])))
         unexplained = unexplained[[k not in keep for k in zip(unexplained["ticker"], unexplained["date"])]]
+        # a real fall can also look like a stock dividend (OGXP3 -20% on 2013-09-09)
+        detected = detected[[k not in keep for k in zip(detected["ticker"], detected["date"])]]
 
     # priority: official > detected > unexplained; one event per ticker within 3 calendar days
     events = pd.concat([f for f in (official, detected, unexplained) if len(f)], ignore_index=True)
