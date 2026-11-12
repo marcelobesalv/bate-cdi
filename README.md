@@ -3,50 +3,64 @@
 Deep learning to rank Brazilian stocks. Final project (Project 3) of Introduction to
 Machine Learning at Insper.
 
-**Question.** Each week, for each of the 100 most liquid stocks on B3: will it finish the
-next 21 trading days in the top third of the group? We compare classic signals, logistic
+**Question.** Each week, for each of the 100 most liquid stocks on B3: will it beat the
+group's median return over the next 21 trading days? We compare classic signals, logistic
 regression and gradient boosting against neural networks (MLP, LSTM, 1D CNN), and ask
 whether deep learning learns anything from raw price and volume sequences that hand-built
 features miss. The best model is then turned into a long-only strategy that parks in CDI
 when it has nothing to buy, to be tested in our student fund's backtester.
 
-## Status: first run, validation set (2022-2023)
+## Status: validation set (2022-2023), training on 2011-2021
 
-**No model ranks stocks better than chance yet.** That includes the deep ones.
+**The sequence models rank best among the fitted models, but none clearly beats the
+simplest signal, and none of the differences is statistically significant yet.**
 
-| Model | Inputs | AUC | Precision of the 10 picks |
-|---|---|---:|---:|
-| Momentum 12-1 (no fitting) | 1 signal | 0.502 | 32.9% |
-| Low volatility (no fitting) | 1 signal | 0.507 | 31.5% |
-| Logistic regression | 16 features | 0.498 | 34.5% |
-| Gradient boosting | 16 features | 0.499 | 36.0% |
-| MLP | 16 features | 0.500 | 32.6% |
-| LSTM | 60-day sequences | 0.501 | 34.2% |
-| 1D CNN | 60-day sequences | 0.504 | 32.5% |
-| LSTM + features | both | 0.498 | 34.6% |
-| *Coin flip* | | *0.500* | *33.3%* |
+| Model | Inputs | AUC | IC (t-stat) | Precision of the 10 picks | Top-10 excess return (% / month) |
+|---|---|---:|---:|---:|---:|
+| Momentum 12-1 (no fitting) | 1 signal | 0.524 | 0.058 (0.9) | 47.1% | -0.71 |
+| **Low volatility (no fitting)** | 1 signal | **0.553** | 0.113 (1.2) | 52.4% | +0.23 |
+| Logistic regression | 16 features | 0.531 | 0.073 (1.5) | 47.9% | +0.10 |
+| Gradient boosting | 16 features | 0.533 | 0.077 (1.4) | 49.9% | +0.41 |
+| MLP | 16 features | 0.534 | 0.081 (1.6) | 47.8% | -0.07 |
+| **LSTM** | 60-day sequences | 0.547 | 0.103 (1.6) | **53.8%** | **+0.80** |
+| 1D CNN | 60-day sequences | 0.546 | 0.104 (1.4) | 51.4% | +0.38 |
+| LSTM + features | both | 0.536 | 0.084 (1.2) | 50.1% | +0.41 |
+| *Coin flip* | | *0.500* | *0* | *50.0%* | *0* |
 
-- **Why.** In the training years (2018-2021) volatile, high-beta stocks won, and the
-  fitted models learned that. In 2022-2023 the relation reversed: the rank correlation
-  between 63-day volatility and next-month return went from +0.03 and +0.06 in 2018 and
-  2019 to -0.19 in 2022. Logistic regression scores 0.565 AUC on its own training period
-  and 0.498 on validation.
-- **Seeds.** Each network was trained with 5 seeds; validation AUC varies by up to 0.006
-  between seeds, which is as large as the gaps between models. None of the differences in
-  the table is meaningful.
-- **As a strategy.** A top-10 portfolio from any model lost to the CDI (12.9% a year) in
-  the simulation, and a 200-day market trend filter made every one of them worse: it was
-  invested during the falls of 2022 and in cash during the rallies.
+AUC and IC are computed per date and averaged; the t-statistic uses dates 25 trading days
+apart so that labels don't overlap. Networks: average of 5 seeds; validation AUC varies by
+at most 0.008 between seeds.
+
+- **Label design mattered more than the model.** A first version asked "will the stock end
+  in the top third?". Every model learned to pick volatile stocks, because a volatile
+  stock is more likely to land in *both* tails, and in 2022 volatile stocks crashed: AUC
+  0.489-0.511 for all models, with negative rank correlation for most
+  ([`reports/ablation_top_third/`](reports/ablation_top_third/results_val.md)). Asking
+  "will it beat the median?" removes the reward for volatility, and the same logistic
+  regression goes from -0.073 to +0.073 in rank correlation.
+- **More history mattered too.** Trained on 2018-2021 only, every model was at chance:
+  those years sat in the one stretch (2016-2019) when volatile, high-beta stocks won.
+  Over 2011-2021 the classic B3 patterns are clear: 12-1 momentum had a positive rank
+  correlation with next-month returns in 10 of 11 years.
+- **The LSTM is mostly low volatility.** Its scores have a 0.79 rank correlation with the
+  plain low-volatility signal. What is left after removing that part is small (rank
+  correlation 0.026, t = 1.8). The two sequence models are the only fitted models still
+  above chance in 2023 (LSTM 0.522, CNN 0.512); the feature-based ones fall to 0.49.
+- **As a strategy, nothing beat the CDI.** CDI paid 12.9% a year over this period. The best
+  top-10 portfolio (LSTM) made 5.1% a year with a -10.8% maximum drawdown, against
+  -9.2% for all 100 stocks in equal weights and 7.7% for BOVA11. The 200-day trend filter
+  helped the three unfitted signals and lowered returns for every fitted model.
 
 Full tables: [`reports/results_val.md`](reports/results_val.md). The test set (2024-2026)
 has not been touched.
 
 **Next steps, in order.**
-1. More history: the files at hand start in 2017, so the models see four years. Download
-   from 2010 and rerun.
-2. Retrain as time passes (walk-forward) instead of fitting once on 2018-2021.
-3. Then tune the networks, and try a ranking loss instead of classification.
-4. Rethink the exposure rule: the trend filter failed its first check.
+1. Walk-forward retraining (refit every year) instead of one fit on 2011-2021: more
+   validation years, so differences between models can become significant.
+2. A ranking loss, or a regression on the return rank, instead of classification.
+3. Make the networks beat low volatility on its own terms: give them the low-volatility
+   signal as an input and check whether the sequence adds anything (the hybrid did not).
+4. Exposure rule: replace or remove the trend filter before the fund backtest.
 
 ## Run it
 
@@ -78,7 +92,7 @@ Every setting of the experiment (universe size, horizon, split dates, costs) is 
 | Data | B3's official daily files (COTAHIST), all listed stocks | Includes companies that later left the exchange, so no survivorship bias |
 | Universe | 100 most liquid stocks on each date, one share class per company, price above R$ 1 | Measured on the previous 63 days only; what the fund could really trade |
 | Sample | one (stock, date) pair, one date every 5 trading days | About 100 stocks x 770 weeks (2011-2026) |
-| Label | 1 if the 21-day forward return is in the top third of the universe on that date | Removes the market's direction, which no model can learn from ~100 months |
+| Label | 1 if the 21-day forward return beats the universe median on that date | Removes the market's direction (no model can learn it from ~150 months) and, unlike a top-third label, doesn't reward volatility |
 | Timing | features end at the close of day t; the return starts at the open of t+1 | The fund trades at 10:30 the next morning |
 | Features | 16 signals (momentum, reversal, volatility, liquidity, beta), ranked across stocks per date | Inputs of the baselines and the MLP |
 | Sequences | last 60 days of 5 series: return, market return, high-low range, turnover, overnight gap | Inputs of the LSTM and the CNN; scaled with training statistics only |
