@@ -7,6 +7,16 @@ a mediana do mercado no mês seguinte, comparar com regressão logística e grad
 e testar se o melhor modelo vira uma estratégia capaz de bater o CDI no fundo fictício da
 nossa liga de finanças quantitativas.
 
+## Ponto de partida (combinado com o professor)
+
+Replicamos o modelo do artigo "Stock Price Prediction with PyTorch" (LSTM e GRU prevendo
+o preço de amanhã de uma ação) em PETR4. O gráfico parece perfeito, mas o modelo perde
+para a previsão mais simples possível, "amanhã = hoje" (erro de R$ 1,04 da LSTM e R$ 0,79
+da GRU contra R$ 0,74), acerta a direção do movimento em só 49-50% dos dias e, quando
+prevê retorno em vez de preço, não tem nenhum poder de previsão. Cada problema encontrado
+virou uma decisão do projeto: prever retorno, não preço; horizonte de um mês; 100 ações
+em vez de uma; desempenho relativo à mediana; e comparação com modelos simples.
+
 ## Versão de 1 minuto
 
 - **Tarefa:** classificação binária. Para cada ação, a cada semana: o retorno dela nos
