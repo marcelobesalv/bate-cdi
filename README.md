@@ -35,6 +35,18 @@ regression, gradient boosting and the MLP. None beats the simplest signal, low v
 validation. As a strategy nothing beat the CDI in 2022-2023 (12.9% a year); the best
 portfolio (LSTM) made 5.1% a year against 7.7% for BOVA11.
 
+### How the pieces fit together
+
+```mermaid
+flowchart LR
+    A["<b>Steps 1-2</b><br/>Article's LSTM<br/>on one stock"] -->|"what it gets wrong<br/>sets every decision"| B["<b>Step 3</b><br/>B3 data<br/>839 tickers, 2010-2026"]
+    B --> C["<b>Step 4</b><br/>100 stocks, weekly<br/>16 features +<br/>60-day sequences"]
+    C --> D["<b>Step 5</b><br/>Train 2011-21<br/>Validation 2022-23<br/>Test 2024-26"]
+    D --> E["<b>Step 6</b><br/>Baselines vs<br/>MLP, LSTM, CNN"]
+    E --> F["<b>Steps 7-9</b><br/>Ranking metrics<br/>+ portfolio vs CDI"]
+    F -.-> G["<b>Step 10</b><br/>Test set once,<br/>then the fund"]
+```
+
 ---
 
 ## The project, step by step
@@ -77,6 +89,8 @@ needs no model at all, and it is more accurate than both networks:
 | LSTM (article) | 0.733 ± 0.041 | 1.041 ± 0.022 | 49.8% |
 | GRU (article) | 0.557 ± 0.003 | 0.793 ± 0.009 | 49.0% |
 | **Persistence: tomorrow = today** | **0.536** | **0.744** | - |
+
+![Test RMSE of the article's networks against persistence](reports/figures/step2_rmse.png)
 
 **2. The forecast is yesterday's price, a day late.** Zooming in on the last 60 test days
 shows it: both networks trail the actual price by about one day. A price series moves
@@ -142,10 +156,14 @@ The raw files need cleaning before any model can use them:
   Official factors are used where available (29 events in 23 tickers, 2017-2026, from the
   fund's B3 events file). Elsewhere a split is detected when the overnight jump matches a
   standard ratio on a day with normal volume and no market-wide move (2,346 found, mostly
-  in small stocks). Prices before each event are then divided by its factor.
+  in small stocks). Prices before each event are then divided by its factor. Without this,
+  every split would teach the model a crash that never happened:
+
+  ![MGLU3 raw and adjusted prices around two splits](reports/figures/step3_split_adjustment.png)
 - **Unexplained jumps.** Any other overnight fall larger than 37% (or rise larger than
-  150%) is treated as a spin-off or capital reduction and neutralised (315 cases). A real crash would be removed this way,
-  so `data/genuine_jumps.csv` lists the verified ones that must be kept.
+  150%) is treated as a spin-off or capital reduction and neutralised (315 cases). A real
+  crash would be removed this way, so `data/genuine_jumps.csv` lists the verified ones that
+  must be kept.
 - **Hand review.** Events in liquid stocks were reviewed by hand. Three real crashes had been
   mistaken for stock dividends and are now kept as real moves (OGXP3 twice in 2013, MNDL4
   in July 2011), along with AMER3 in January 2023. Every event is logged in
@@ -165,6 +183,12 @@ date every 5 trading days: 77,684 samples.
 - **Timing.** Inputs end at the close of day t. The return starts at the **open of t+1**,
   because the fund only trades the next morning. Using day t's close for both would let
   the model "trade" at a price it used to decide.
+
+  ```mermaid
+  flowchart LR
+      I["<b>Inputs</b><br/>60 trading days<br/>up to the close of day t"] --> T(["Decision<br/>after the close of t"])
+      T --> L["<b>Label</b><br/>return from the open of t+1<br/>to the open of t+22<br/>vs the median of the 100"]
+  ```
 - **Label.** 1 if the stock's return over the next 21 trading days beats the median of
   the universe on that date, 0 otherwise. Half the stocks are 1 on every date. This
   removes the market's direction: in a crash the stocks that fell least are still 1.
@@ -192,6 +216,8 @@ date every 5 trading days: 77,684 samples.
 | Train | 2011-02 to 2021-11 | 53,491 | fitting every model |
 | Validation | 2022-01 to 2023-11 | 9,599 | choosing hyperparameters, early stopping, comparing models |
 | Test | 2024-01 to 2026-09 | 13,795 | **one final evaluation, at the very end** |
+
+![Samples per year in each split](reports/figures/step5_splits.png)
 
 - **Split by time, never at random.** A random split would train on 2023 and test on 2015.
 - **Purged borders.** Labels look 21 days ahead, so a training sample from late 2021
@@ -222,6 +248,21 @@ date every 5 trading days: 77,684 samples.
 | LSTM | 60-day sequences | 1 layer of 32 units, dropout 0.3, linear output on the last step |
 | 1D CNN | 60-day sequences | convolutions of 16 and 32 filters (width 5), batch norm, max pooling, global average pooling |
 | Hybrid | both | LSTM summary of the sequence joined to the 16 features, then 32 units |
+
+How the LSTM sees one sample, next to the article's:
+
+```mermaid
+flowchart TB
+    subgraph article["Article (step 1)"]
+        direction LR
+        a1["19 prices<br/>of one stock"] --> a2["LSTM<br/>2 layers x 32"] --> a3["tomorrow's<br/>price"]
+    end
+    subgraph project["Project (step 6)"]
+        direction LR
+        p1["60 days x 5 series<br/>return, market return,<br/>range, volume, gap"] --> p2["LSTM<br/>1 layer x 32"] --> p3["last hidden<br/>state"] --> p4["dropout 0.3<br/>+ linear"] --> p5["P(beats the median<br/>next month)"]
+    end
+    article ~~~ project
+```
 
 Compared with the article's LSTM (2 layers, 32 units, Adam 0.01, 100 full-batch epochs,
 no regularisation), the networks here are trained the way Session 18 recommends:
@@ -258,30 +299,33 @@ top third of the 100?". Every model was at chance on validation: AUC between 0.4
 2011-2021. The classic signals turn out to be stable over that period, except for one
 stretch ([`reports/signal_ic_by_year.md`](reports/signal_ic_by_year.md)):
 
-| Rank correlation with next month's return | Momentum 12-1 | Volatility | Beta |
-|---|---:|---:|---:|
-| Mean, 2011-2021 | +0.071 | -0.034 | -0.020 |
-| Years positive, 2011-2021 | 10 of 11 | 4 of 11 | 5 of 11 |
-| 2016-2019 | -0.092 to +0.072 | +0.041 to +0.125 | +0.009 to +0.177 |
-| 2022 | +0.119 | -0.183 | -0.131 |
+![Rank correlation of momentum and volatility with next month's return, by year](reports/figures/step8_signals_by_year.png)
 
-On B3, winners keep winning and calm stocks beat volatile ones, except in 2016-2019, when
-volatile, high-beta stocks won. Run 1 trained on 2018-2021, half of it inside that
+On B3, winners keep winning (12-1 momentum was positive in 10 of 11 training years, mean
++0.071) and calm stocks beat volatile ones, except in 2016-2019, when volatile, high-beta
+stocks won. Run 1 trained on 2018-2021, half of it inside that
 exception.
 
 **Run 2: eleven years, same "top third" label: still at chance.** AUC between 0.489
 and 0.511, and the fitted models had a *negative* rank correlation with returns
 ([`reports/ablation_top_third/`](reports/ablation_top_third/results_val.md)). The logistic
 regression explained why: its largest weight was on idiosyncratic volatility (+0.30), with
-the best day of the month also among the top five. A volatile stock is more likely to end in the top third, and also
-in the bottom third. The label rewarded volatility, not expected return, and in 2022
-volatile stocks crashed.
+the best day of the month also among the top five. A volatile stock is more likely to end
+in the top third, and also in the bottom third. In the training years, the most volatile
+fifth of stocks ended in the top third 36.8% of the time against 31.4% for the calmest
+fifth, and in the bottom third 41.7% against 26.8%:
+
+![Share of each label by volatility quintile](reports/figures/step8_label_vs_volatility.png)
+
+The label rewarded volatility, not expected return, and in 2022 volatile stocks crashed.
 
 **Run 3: eleven years, "beat the median" label.** Being above the median doesn't reward
 volatility, because a volatile stock is as likely to be below it. With this one change,
 the same logistic regression went from -0.073 to +0.073 in rank correlation, and its
 weights became the expected ones: momentum is now the largest (+0.26), and short-term
-volatility and range turned negative.
+volatility and range turned negative. Every other model flipped the same way:
+
+![Rank correlation of each model under the two labels](reports/figures/step8_label_ablation.png)
 
 The lesson: **the label design mattered more than the model.** (Run 1 changed both the
 history and the label, so the effect of history alone was not measured.)
@@ -304,6 +348,8 @@ history and the label, so the effect of history alone was not measured.)
 
 Networks: average of 5 seeds; validation AUC varies by at most 0.008 between seeds.
 
+![Validation AUC of every model, with one dot per seed for the networks](reports/figures/step9_auc.png)
+
 - **The sequence models are the best fitted models.** The LSTM and CNN, which read the raw
   60 days like the article's LSTM read raw prices, beat every model built on the
   hand-made features, and are the only fitted models still above chance in 2023 (LSTM
@@ -324,6 +370,8 @@ Networks: average of 5 seeds; validation AUC varies by at most 0.008 between see
   | All 100 stocks, equal weight | -9.2 | -28.9% | -0.84 |
   | BOVA11 | 7.7 | -16.4% | -0.14 |
   | CDI | 12.9 | 0% | - |
+
+  ![Growth of R$ 1 for each portfolio, 2022-2023](reports/figures/step9_equity.png)
 
   The LSTM portfolio beat the average stock by 14 points a year but not the index, which
   is weighted toward the largest companies and did far better than the average stock
@@ -373,6 +421,7 @@ python -m batecdi.signals       # step 8: signals by year
 python -m batecdi.baselines     # step 6: signals, logistic regression, gradient boosting
 python -m batecdi.deep          # step 6: MLP, LSTM, CNN, hybrid (5 seeds each, ~15 minutes on CPU)
 python -m batecdi.report        # step 9: reports/results_val.md and reports/equity_val.png
+python -m batecdi.figures       # every figure of this README, in reports/figures/
 python -m pytest tests          # look-ahead, split and adjustment checks
 ```
 
@@ -408,6 +457,7 @@ batecdi/
   deep.py            MLP, LSTM, CNN, hybrid (PyTorch)
   evaluate.py        ranking metrics and strategy simulation
   report.py          validation (or test) report
+  figures.py         the figures of this README
 data/                small versioned inputs; raw and processed data are not versioned
 docs/pitch_pt.md     the project pitch, in Portuguese
 reports/             results, figures and the data-event log
