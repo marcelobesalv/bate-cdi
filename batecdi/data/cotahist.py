@@ -10,7 +10,7 @@ R$ volume have two implied decimals.
 
 Two sources are accepted, so the project runs with or without the fund's repository:
   * raw `COTAHIST_A<year>.ZIP` downloaded from B3 (`python -m batecdi.data.download`);
-  * `COTAHIST_A<year>.avista.csv.gz`, the spot-market cache written by fundoIQF.
+  * `COTAHIST_A<year>.avista.csv.gz`, the spot-market cache written by the student fund.
 """
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def load_stocks(folder: Path, market: str) -> pd.DataFrame:
 def load_cdi(folder: Path) -> pd.Series:
     """Daily CDI as a decimal rate (0.0005 = 0.05% per day), indexed by date.
 
-    Accepts {date: rate} (fundoIQF's cdi.json) or Banco Central's raw answer
+    Accepts {date: rate} (the student fund's cdi.json) or Banco Central's raw answer
     [{"data": "02/01/2019", "valor": "0.024620"}, ...] (percent per day).
     """
     raw = json.loads((folder / "cdi.json").read_text(encoding="utf-8"))

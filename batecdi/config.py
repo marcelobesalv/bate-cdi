@@ -24,14 +24,14 @@ TOP_FRACTION = 1 / 2         # label = 1 if the stock beats the universe median.
 # A "top third" label (1/3) was tried first and rewards volatility instead of expected
 # return: a volatile stock is more likely to land in BOTH tails. See README, "Label".
 
-# --- time splits (aligned with `python -m fundo backtest ... --teste-desde 2024-01-02`) ------
+# --- time splits (aligned with the student fund's backtest, whose test starts 2024-01-02) --
 TRAIN_END = "2021-12-31"
 VAL_END = "2023-12-31"       # validation: 2022-2023; test: 2024 onwards (locked, see README)
 
 # --- strategy simulation --------------------------------------------------------------------
 TOP_K = 10                   # stocks held
 REBALANCE_EVERY = 4          # in sample dates: 4 x 5 = 20 trading days
-COST_PER_SIDE = 0.0012       # 2.3 bps B3 fees + 10 bps slippage (fund's [custos], mid liquidity)
+COST_PER_SIDE = 0.0012       # 2.3 bps B3 fees + 10 bps slippage (the fund's cost settings, mid liquidity)
 TREND_WINDOW = 200           # market trend filter: BOVA11 above its 200-day average
 
 SEEDS = [0, 1, 2, 3, 4]

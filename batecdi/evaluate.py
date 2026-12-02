@@ -10,7 +10,7 @@ Ranking metrics (per date, then averaged, because the task is to rank stocks on 
   excess       mean forward return of the TOP_K picks minus the universe average, per month
 
 The simulation turns scores into a portfolio. It is a quick sanity check, not the fund's
-backtester: use `python -m fundo backtest` for the real verdict.
+backtester: the student fund's own backtester gives the real verdict.
 """
 from __future__ import annotations
 

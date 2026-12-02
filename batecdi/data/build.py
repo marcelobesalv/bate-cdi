@@ -1,7 +1,7 @@
 """Step 1: raw B3 files -> clean daily panel (data/processed/panel.parquet).
 
     python -m batecdi.data.build                      # reads data/raw/
-    python -m batecdi.data.build --raw-dir ../fundoIQF/dados/b3
+    python -m batecdi.data.build --raw-dir path/to/the/fund/b3-cache
 
 Also writes reports/data_events.csv: every rename, split and neutralised jump, for review.
 """

@@ -3,9 +3,9 @@
     python -m batecdi.data.download --start 2010
 
 Files go to data/raw/ and are reused on the next run (the current year is refreshed).
-If you already have fundoIQF's `dados/b3/` folder, skip this and point the build to it:
+If you already have the student fund's B3 cache folder, skip this and point the build to it:
 
-    python -m batecdi.data.build --raw-dir path/to/fundoIQF/dados/b3
+    python -m batecdi.data.build --raw-dir path/to/the/fund/b3-cache
 """
 from __future__ import annotations
 

@@ -224,7 +224,7 @@ date every 5 trading days: 77,684 samples.
   would "know" January 2022 prices. Samples whose label crosses into the next period are
   dropped (799 samples).
 - **Same cut as the fund.** The test period starts in January 2024, like the fund's
-  backtest (`--teste-desde 2024-01-02`), so the fund's out-of-sample check stays honest.
+  backtest, so the fund's out-of-sample check stays honest.
 - **Checked by tests** ([`tests/test_pipeline.py`](tests/test_pipeline.py)): scrambling
   every price after a date must not change any feature before it; the label must not use
   day t; splits must not overlap; and the split adjustment and the crash detector are
@@ -413,7 +413,7 @@ pip install -r requirements.txt
 python -m batecdi.data.download --start 2010
 python -m batecdi.data.build
 # ...or reuse the files the fund already has
-python -m batecdi.data.build --raw-dir path/to/fundoIQF/dados/b3
+python -m batecdi.data.build --raw-dir path/to/the/fund/b3-cache
 
 python -m batecdi.article       # step 1-2: the article's model on PETR4 (about 3 minutes)
 python -m batecdi.dataset       # step 4: universe, features, sequences, labels, splits
